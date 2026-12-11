@@ -87,6 +87,8 @@ export function StylePreviewPage({ initialProductId }: { initialProductId?: stri
   const [photoOverlayOffsetY, setPhotoOverlayOffsetY] = useState<number>(0);
   const [photoOverlayScale, setPhotoOverlayScale] = useState<number>(1);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -101,6 +103,8 @@ export function StylePreviewPage({ initialProductId }: { initialProductId?: stri
   };
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError(null);
     api
       .listProducts({ limit: 100 })
       .then((res) => {
@@ -110,8 +114,12 @@ export function StylePreviewPage({ initialProductId }: { initialProductId?: stri
           res.products[0];
         if (found) setSelectedId(found.id);
       })
+      .catch((err) => {
+        setProducts([]);
+        setLoadError(err instanceof Error ? err.message : 'Unable to load garments for preview.');
+      })
       .finally(() => setLoading(false));
-  }, [initialProductId]);
+  }, [initialProductId, reloadKey]);
 
   const selectedProduct = useMemo(
     () => products.find((p) => p.id === selectedId) || products[0] || null,
@@ -459,6 +467,22 @@ export function StylePreviewPage({ initialProductId }: { initialProductId?: stri
 
           {/* Interactive 3D Stage + Comparison Strip */}
           <div className="lg:col-span-7 bg-[#FAF6EE]/92 backdrop-blur-md border border-[#D8C7B2] rounded-2xl p-6 sm:p-8 space-y-6 shadow-md">
+            {loading && !selectedProduct ? (
+              <div className="h-[420px] flex items-center justify-center text-sm text-[#6B625A]">
+                Loading Atelier Fit Mirror &amp; garments...
+              </div>
+            ) : loadError && !selectedProduct ? (
+              <div className="h-[360px] flex flex-col items-center justify-center text-center gap-3 px-6">
+                <p className="text-sm font-medium text-[#7F1D1D]">{loadError}</p>
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((k) => k + 1)}
+                  className="px-4 py-2 text-xs font-semibold bg-[#1C1917] text-[#FAF6EE] hover:bg-[#342E2A] rounded-md cursor-pointer"
+                >
+                  Retry Loading Garments
+                </button>
+              </div>
+            ) : null}
             {selectedProduct && (
               <>
                 {/* 3D Angle Control Strip */}

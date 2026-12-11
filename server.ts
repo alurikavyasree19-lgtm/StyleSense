@@ -47,7 +47,9 @@ dotenv.config();
 initSchema();
 seedDatabaseIfEmpty();
 
-const UPLOADS_DIR = path.resolve('./uploads');
+const UPLOADS_DIR = path.resolve(
+  process.env.UPLOADS_DIR || (process.env.VERCEL ? '/tmp/uploads' : './uploads'),
+);
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const app = express();
@@ -65,9 +67,11 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 function isAllowedCorsOrigin(origin: string, reqHost: string): boolean {
   const configuredClient = process.env.CLIENT_URL || process.env.APP_URL || '';
   if (configuredClient && origin === configuredClient) return true;
+  if (process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`) return true;
   try {
     const parsed = new URL(origin);
     if (reqHost && parsed.host === reqHost) return true;
+    if (parsed.hostname.endsWith('.vercel.app')) return true;
     return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
   } catch {
     return false;
@@ -2944,4 +2948,8 @@ async function startServer() {
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;

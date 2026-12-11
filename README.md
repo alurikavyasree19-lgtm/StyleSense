@@ -58,10 +58,12 @@ StyleSense is a full-stack, editorial fashion e-commerce platform built with **R
 │   ├── context/               # Auth, Store, Cart & Toast React contexts
 │   ├── lib/                   # API client & formatting helpers
 │   ├── pages/                 # Landing, Catalog, ProductDetail, StylePreview, Checkout, Orders, Admin, PartnerPortal
-│   └── types/                 # Shared TypeScript interfaces
+│   └── types/                   # Shared TypeScript interfaces
+├── api/
+│   └── index.mjs              # Bundled Vercel Serverless handler for /api/* routes
 ├── public/                    # Static public assets
 ├── .env.example               # Environment variable template
-├── vercel.json                # Vercel Vite SPA build & rewrite configuration
+├── vercel.json                # Vercel Vite build, serverless function & SPA rewrite config
 └── package.json
 ```
 
@@ -145,14 +147,13 @@ git push -u origin main
 
 1. **Push your repository to GitHub/GitLab** using the commands above.
 2. Go to **[vercel.com/new](https://vercel.com/new)** and import your repository.
-3. `vercel.json` is pre-configured with:
-   - **Framework Preset:** `Vite`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
+3. `vercel.json` and `api/index.mjs` are pre-configured with:
+   - **Framework Preset:** `Vite` (`npm run build` → `dist/`)
+   - **Node.js Runtime:** `22.x` (`engines.node` in `package.json`)
+   - **Serverless API Routes:** `/api/*` handled by Express via `api/index.mjs` (including `/api/ai/chat`, `/api/products`, `/api/auth/*`, `/api/orders/*`, `/api/admin/*`, and `/api/partner/*`).
    - **SPA Routing Rewrites:** Routes non-`/api/*` paths to `/index.html`.
-4. Add `GEMINI_API_KEY` (and any optional vars from `.env.example`) in **Vercel Project Settings → Environment Variables**.
+4. Add `GEMINI_API_KEY` (and `JWT_SECRET`) in **Vercel Project Settings → Environment Variables**.
 5. Click **Deploy**.
 
-> **Important Full-Stack Persistence Note for Vercel:**
-> StyleSense's included backend (`server.ts`) runs a stateful **Express** server using embedded **`node:sqlite` (`stylesense.db`)** and local disk image uploads (`/uploads/`). Vercel deploys the Vite frontend (`dist/`) as static assets, and Vercel serverless functions do **not** retain a persistent local SQLite file or disk `/uploads/` folder across invocations.
-> - **For full-stack persistent hosting** (auth, live database writes, uploaded partner/product images, and `/api/*` endpoints), deploy the Node app (`npm run build && npm start`) to a persistent container/Node host such as **Google Cloud Run**, **Render**, or **Railway**, or migrate `server/db.ts` and `/uploads/` to a hosted database (PostgreSQL/MongoDB Atlas) + cloud storage (S3/Cloudinary/GCS).
+> **Note on Serverless Database Persistence:**
+> In Vercel serverless mode (`VERCEL=1`), embedded SQLite runs inside `/tmp/stylesense.db` so catalog browsing, AI Stylist, size recommendations, and demo checkout work out of the box without 404 or read-only filesystem errors. Because serverless `/tmp` storage is ephemeral across cold starts, use a persistent Node host (**Cloud Run**, **Render**, **Railway**) or connect a hosted database (PostgreSQL / MongoDB Atlas) for long-term multi-user writes.

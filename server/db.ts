@@ -12,7 +12,9 @@ import type {
   SizeChartRow,
 } from '../src/types/store.ts';
 
-const DB_PATH = path.resolve(process.env.DATABASE_PATH || './stylesense.db');
+const DB_PATH = path.resolve(
+  process.env.DATABASE_PATH || (process.env.VERCEL ? '/tmp/stylesense.db' : './stylesense.db'),
+);
 
 function unlinkSidecars(dbPath: string): void {
   for (const suffix of ['-wal', '-shm']) {
